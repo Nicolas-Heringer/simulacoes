@@ -126,8 +126,16 @@
                                 <span class="sim-readout-value tone-emerald" id="readout-altura">0.00 m</span>
                             </div>
                             <div class="sim-readout-row">
-                                <span class="sim-readout-label">Energia Cinética ($K$):</span>
+                                <span class="sim-readout-label">Vel. Angular ($\omega$):</span>
+                                <span class="sim-readout-value tone-purple" id="readout-omega">0.00 rad/s</span>
+                            </div>
+                            <div class="sim-readout-row">
+                                <span class="sim-readout-label">E. Cin. Translação ($K_{\text{tr}}$):</span>
                                 <span class="sim-readout-value tone-cyan" id="readout-energia-k">0.0 J</span>
+                            </div>
+                            <div class="sim-readout-row">
+                                <span class="sim-readout-label">E. Cin. Rotação ($K_{\text{rot}}$):</span>
+                                <span class="sim-readout-value tone-purple" id="readout-energia-krot">0.0 J</span>
                             </div>
                             <div class="sim-readout-row">
                                 <span class="sim-readout-label">Energia Potencial ($U$):</span>
@@ -190,6 +198,21 @@
                     <div class="control-group">
                         <div class="slider-container sim-dual-slider">
                             <div class="slider-header">
+                                <label for="slider-atrito" class="slider-label">Atrito com o Solo ($\mu$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-atrito"
+                                           min="0" max="1" step="0.05" value="0.20">
+                                    <span class="dual-input-unit">adim</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-atrito"
+                                   min="0" max="1" step="0.05" value="0.20">
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="slider-container sim-dual-slider">
+                            <div class="slider-header">
                                 <label for="slider-massa" class="slider-label">Massa do Corpo ($m$)</label>
                                 <div class="dual-input-wrapper">
                                     <input type="number" class="dual-input-number" id="num-massa"
@@ -235,16 +258,17 @@
                     </div>
 
                     <div class="theory-card">
-                        <h4>2. Colisão e Coeficiente de Restituição ($e$)</h4>
+                        <h4>2. Colisão, Restituição ($e$) e Rolamento com Atrito ($\mu$)</h4>
                         <p>No choque contra as bordas ou solo, a velocidade normal é invertida com dissipação de energia cinética:</p>
                         $$v'_n = -e \, v_n \quad (0 \le e \le 1)$$
-                        <p>Onde $e = 1$ representa colisão puramente elástica e $e < 1$ representa impacto inelástico.</p>
+                        <p>A velocidade do ponto de contato da esfera ($I = \frac{2}{5}mR^2$) com o solo é $v_c = v_x - \omega R$. Quando $v_c = 0$, há <strong>rolamento puro</strong> (sem deslizamento); quando $v_c \neq 0$, o atrito tangencial gera torque $\tau = -R F_{\text{at}} = I\alpha$ e transfere energia entre translação e rotação:</p>
+                        $$F_{\text{at}} = -\operatorname{sgn}(v_c)\,\mu N \qquad J_t = \operatorname{clamp}\!\left(-\frac{2}{7} m v_c,\; -\mu J_n,\; +\mu J_n\right)$$
                     </div>
 
                     <div class="theory-card">
                         <h4>3. Conservação e Dissipação da Energia Mecânica</h4>
-                        <p>A energia total instantânea do corpo em relação ao solo é dada pela soma da energia cinética $K$ e potencial gravitacional $U$:</p>
-                        $$E(t) = K + U = \frac{1}{2} m v^2 + m g (y_{\text{solo}} - y)$$
+                        <p>A energia total instantânea do corpo em relação ao solo é dada pela soma da energia cinética de translação $K_{\text{tr}}$, de rotação $K_{\text{rot}}$ e potencial gravitacional $U$:</p>
+                        $$E(t) = K_{\text{tr}} + K_{\text{rot}} + U = \frac{1}{2} m v^2 + \frac{1}{2} I \omega^2 + m g (y_{\text{solo}} - y)$$
                     </div>
                 </div>
             </div>
