@@ -243,7 +243,7 @@ function gerarPontos(n, l, ml, numPontos) {
 // 3. RENDERIZAÇÃO — Three.js
 // ============================================================================
 
-let scene, camera, renderer, orbitControls, pointCloud, container;
+let scene, camera, renderer, orbitControls, pointCloud, axesGroup, container;
 
 /** Função de redimensionamento contínuo da câmera e do renderer WebGL */
 export function onWindowResize() {
@@ -255,6 +255,96 @@ export function onWindowResize() {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
+}
+
+/** Cria um sprite de texto nítido para identificar um eixo cartesiano. */
+function criarLabelEixo(texto, corHex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.font = '700 74px Inter, system-ui, sans-serif';
+    ctx.fillStyle = corHex;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(7, 11, 22, 0.92)';
+    ctx.shadowBlur = 8;
+    ctx.fillText(texto, 64, 64);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.set(1.0, 1.0, 1);
+    sprite.renderOrder = 2;
+    return sprite;
+}
+
+/** Cria eixos cartesianos 3D (+x, +y, +z) com hastes espessas, pontas de seta e labels. */
+function criarEixosReferencia(comprimento = 7) {
+    const group = new THREE.Group();
+    const headLen = 0.55;
+    const headRadius = 0.16;
+    const shaftLen = comprimento - headLen;
+    const shaftRadius = 0.042;
+    const labelOffset = comprimento + 0.65;
+
+    const shaftGeo = new THREE.CylinderGeometry(shaftRadius, shaftRadius, shaftLen, 12);
+    const headGeo = new THREE.ConeGeometry(headRadius, headLen, 16);
+
+    const eixos = [
+        {
+            color: 0xef4444,
+            label: 'x',
+            labelColor: '#f87171',
+            rotation: { z: -Math.PI / 2 },
+            labelPos: [labelOffset, 0, 0],
+        },
+        {
+            color: 0x22c55e,
+            label: 'y',
+            labelColor: '#4ade80',
+            rotation: {},
+            labelPos: [0, labelOffset, 0],
+        },
+        {
+            color: 0x3b82f6,
+            label: 'z',
+            labelColor: '#60a5fa',
+            rotation: { x: Math.PI / 2 },
+            labelPos: [0, 0, labelOffset],
+        },
+    ];
+
+    for (const eixo of eixos) {
+        const mat = new THREE.MeshBasicMaterial({
+            color: eixo.color,
+            transparent: true,
+            opacity: 0.65,
+            depthWrite: false,
+        });
+
+        const subGroup = new THREE.Group();
+        const shaft = new THREE.Mesh(shaftGeo, mat);
+        shaft.position.y = shaftLen / 2;
+        const head = new THREE.Mesh(headGeo, mat);
+        head.position.y = shaftLen + headLen / 2;
+        subGroup.add(shaft, head);
+
+        if (eixo.rotation.x) subGroup.rotation.x = eixo.rotation.x;
+        if (eixo.rotation.z) subGroup.rotation.z = eixo.rotation.z;
+        group.add(subGroup);
+
+        const sprite = criarLabelEixo(eixo.label, eixo.labelColor);
+        sprite.position.set(...eixo.labelPos);
+        group.add(sprite);
+    }
+
+    return group;
 }
 
 /** Inicializa cena, câmera, renderer, OrbitControls e elementos fixos. */
@@ -276,7 +366,8 @@ function initScene() {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x00000d);
+    const stageBg = getComputedStyle(document.documentElement).getPropertyValue('--bg-canvas').trim() || '#070b16';
+    renderer.setClearColor(new THREE.Color(stageBg));
     container.appendChild(renderer.domElement);
 
     // OrbitControls com damping suave
@@ -291,30 +382,33 @@ function initScene() {
     const nucleusMat = new THREE.MeshBasicMaterial({ color: 0xfff3a0 });
     scene.add(new THREE.Mesh(nucleusGeo, nucleusMat));
 
-    // Halo do núcleo (glow)
-    const haloGeo = new THREE.SphereGeometry(0.9, 24, 24);
-    const haloMat = new THREE.MeshBasicMaterial({
-        color: 0xffdd50, transparent: true, opacity: 0.15,
+    // Halo do núcleo (glow radial suave sem recorte no Z-buffer)
+    const haloCanvas = document.createElement('canvas');
+    haloCanvas.width = 128;
+    haloCanvas.height = 128;
+    const haloCtx = haloCanvas.getContext('2d');
+    const haloGrad = haloCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    haloGrad.addColorStop(0.00, 'rgba(255, 243, 160, 0.70)');
+    haloGrad.addColorStop(0.28, 'rgba(255, 221, 80, 0.35)');
+    haloGrad.addColorStop(0.60, 'rgba(255, 200, 60, 0.08)');
+    haloGrad.addColorStop(1.00, 'rgba(255, 200, 60, 0.0)');
+    haloCtx.fillStyle = haloGrad;
+    haloCtx.fillRect(0, 0, 128, 128);
+
+    const haloTexture = new THREE.CanvasTexture(haloCanvas);
+    const haloMat = new THREE.SpriteMaterial({
+        map: haloTexture,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
     });
-    scene.add(new THREE.Mesh(haloGeo, haloMat));
+    const haloSprite = new THREE.Sprite(haloMat);
+    haloSprite.scale.set(2.4, 2.4, 1);
+    scene.add(haloSprite);
 
-    // --- Eixos de referência sutis ---
-    const axesHelper = new THREE.AxesHelper(7);
-    axesHelper.material.transparent = true;
-    axesHelper.material.opacity     = 0.22;
-    scene.add(axesHelper);
-
-    // --- Campo de estrelas de fundo ---
-    const starGeo = new THREE.BufferGeometry();
-    const N_STARS = 2500;
-    const starPos = new Float32Array(N_STARS * 3);
-    for (let i = 0; i < N_STARS * 3; i++) {
-        starPos[i] = (Math.random() - 0.5) * 5000;
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
-        color: 0xffffff, size: 0.7, sizeAttenuation: true,
-    })));
+    // --- Eixos de referência 3D com setas e labels x, y, z ---
+    axesGroup = criarEixosReferencia(7);
+    scene.add(axesGroup);
 
     // Responsive resize
     const obs = new ResizeObserver(() => {
@@ -632,6 +726,11 @@ btnGerar.addEventListener('click', () => {
 
         criarNuvem(pontos, modo, n);
         atualizarBadges();
+
+        // Ajustar escala dos eixos de referência conforme o tamanho do orbital
+        if (axesGroup) {
+            axesGroup.scale.setScalar((n * n * 1.4 + 5.6) / 7);
+        }
 
         // Reposicionar câmera para enquadrar o orbital
         const dist = n * n * 3.2 + 15;
