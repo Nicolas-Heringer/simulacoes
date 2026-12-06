@@ -2072,6 +2072,7 @@ export function getCanonicalSimulationUrl(overrideUrl = '') {
         'particulas.html',
         'quedalivre.html',
         'snell.html',
+        'telescopios.html',
         'tensor_de_inercia.html',
         'ui_lab.html'
     ]);

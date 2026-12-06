@@ -518,14 +518,12 @@ for (const htmlPath of simulationHtmlPaths) {
         jsFiles.push(jsPath);
     }
 
-    if (simBaseName === 'matrizes') {
-        const extraDir = path.join(projectRoot, 'simulacoes/scripts/matrizes');
-        if (fs.existsSync(extraDir)) {
-            fs.readdirSync(extraDir)
-                .filter(f => f.endsWith('.js'))
-                .sort()
-                .forEach(f => jsFiles.push(path.join('simulacoes/scripts/matrizes', f)));
-        }
+    const extraDir = path.join(projectRoot, 'simulacoes/scripts', simBaseName);
+    if (fs.existsSync(extraDir) && fs.statSync(extraDir).isDirectory()) {
+        fs.readdirSync(extraDir)
+            .filter(f => f.endsWith('.js'))
+            .sort()
+            .forEach(f => jsFiles.push(path.join('simulacoes/scripts', simBaseName, f)));
     }
 
     validatePage({

@@ -1,0 +1,121 @@
+/* =============================================================================
+   TELESCÓPIOS & INSTRUMENTOS ÓPTICOS — Estilos Específicos do Palco (DS 2.0)
+   100% aderente ao Design System 2.0 (sem vh puro, sem hexadecimais hardcoded)
+   ============================================================================= */
+
+#telescope-stage.canvas-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+}
+
+#telescope-stage.layout-split[data-split-dir="horizontal"] {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+
+#telescope-stage.layout-split[data-split-dir="vertical"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.10fr) minmax(0, 1fr);
+}
+
+#telescope-stage.layout-bench #eyepiece-pane,
+#telescope-stage.layout-eyepiece #bench-pane {
+    display: none;
+}
+
+.stage-pane {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+#telescope-stage.layout-split[data-split-dir="horizontal"] .stage-eyepiece-pane {
+    border-left: 1px solid var(--border-subtle);
+}
+
+#telescope-stage.layout-split[data-split-dir="vertical"] .stage-eyepiece-pane {
+    border-top: 1px solid var(--border-subtle);
+}
+
+#benchCanvas,
+#eyepieceCanvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+}
+
+#benchCanvas.is-hover-draggable,
+#eyepieceCanvas.is-hover-draggable {
+    cursor: grab;
+}
+
+#benchCanvas.is-dragging,
+#eyepieceCanvas.is-dragging {
+    cursor: grabbing;
+}
+
+.control-group.hidden,
+.sim-readout-row.hidden,
+.sim-divider-label.hidden,
+.control-grid-3x1.hidden {
+    display: none;
+}
+
+.controls-panel .panel-body {
+    padding-bottom: 24px;
+}
+
+#accordion-bench-stats .sim-accordion-body,
+#accordion-obs-stats .sim-accordion-body {
+    gap: 7px;
+}
+
+.controls-panel label,
+.controls-panel .sim-readout,
+.controls-panel .tab-header,
+.controls-panel .sim-divider-label {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+@media (max-width: 900px) {
+    .canvas-area .canvas-toolbar.pos-bottom-center {
+        bottom: calc(14px + var(--safe-bottom, 0px));
+    }
+}
+
+@media (max-width: 600px) {
+    #bench-action-toolbar {
+        left: max(10px, var(--safe-left, 0px));
+        transform: none;
+        max-width: calc(100% - 76px - var(--safe-left, 0px) - var(--safe-right, 0px));
+        padding: 4px 6px;
+        gap: 4px;
+    }
+
+    #bench-action-toolbar .btn-text {
+        display: none;
+    }
+
+    #bench-action-toolbar .toolbar-btn {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 6px 8px;
+    }
+}

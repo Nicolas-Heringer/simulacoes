@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#1c1917">
+    <title>Telescópios &amp; Instrumentos Ópticos — Plataforma Científica</title>
+
+    <meta name="description"
+          content="Bancada óptica interativa para explorar telescópios refratores com lentes e refletores Newtonianos com espelhos, ajustando distâncias para observar e resolver objetos distantes.">
+    <meta name="keywords"
+          content="telescópio, refrator, refletor, newtoniano, astronomia observacional, óptica geométrica, lentes, espelhos, magnificação">
+    <meta name="author" content="Nicolas Heringer">
+
+    <!-- Favicon, Boot de Tema (Zero-FOUC) e Design System CSS -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <script src="../theme-init.js"></script>
+    <link rel="stylesheet" href="css/design-system.css">
+    <link rel="stylesheet" href="css/telescopios.css">
+
+    <!-- Suporte a Fórmulas Matemáticas com KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+    <!-- Analytics (GoatCounter) -->
+    <script data-goatcounter="https://nicolas-heringer.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+    <!-- Cabeçalho da Simulação -->
+    <header class="sim-header">
+        <a href="../index.html#secao-simulacoes" class="btn-back">
+            <img src="../assets/icons/arrow-left.svg" class="icon-svg" alt="Voltar">
+            Voltar ao Hub
+        </a>
+
+        <div class="sim-header-actions">
+            <button type="button" id="btn-theme-toggle" class="btn-header-action btn-theme-toggle" title="Alternar para modo claro" aria-label="Alternar tema claro/escuro" aria-pressed="false">
+                <img src="../assets/icons/sun.svg" class="icon-svg" alt="">
+            </button>
+            <button type="button" id="btn-open-onboarding" class="btn-header-action" title="Instruções e Guia Rápido">
+                <img src="../assets/icons/lightbulb.svg" class="icon-svg icon-accent" alt="Instruções">
+                <span class="btn-label-text">Instruções</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Layout Grid Principal -->
+    <main class="sim-layout">
+        <!-- 1. Área do Palco Interativo -->
+        <div class="canvas-area">
+            <div class="canvas-stage layout-split" id="telescope-stage" data-split-dir="vertical">
+                <div class="stage-pane stage-bench-pane" id="bench-pane">
+                    <canvas id="benchCanvas" aria-label="Bancada óptica interativa do telescópio"></canvas>
+                </div>
+                <div class="stage-pane stage-eyepiece-pane" id="eyepiece-pane">
+                    <canvas id="eyepieceCanvas" aria-label="Visão do observador pela ocular"></canvas>
+                </div>
+            </div>
+
+            <!-- Pilha Vertical Automática no Canto Superior Esquerdo -->
+            <div class="canvas-top-left-stack">
+                <div id="focus-context-toolbar" class="canvas-toolbar pos-top-left focus-mirror-toolbar"></div>
+            </div>
+
+            <!-- Grupo de Ações Flutuantes no Topo Direito -->
+            <div class="canvas-top-actions">
+                <button type="button" id="btn-expand-sidebar" class="canvas-btn-expand-sidebar" title="Expandir Controles (F)">
+                    <img src="../assets/icons/expand.svg" class="icon-svg" alt="Expandir">
+                    <span class="btn-label-text">Controles</span>
+                </button>
+            </div>
+
+            <!-- Barra Flutuante de Ações da Bancada -->
+            <div class="canvas-toolbar pos-bottom-center" id="bench-action-toolbar">
+                <button type="button" class="toolbar-btn" id="btn-reset-bench" title="Restaurar configuração padrão" aria-label="Resetar bancada">
+                    <img src="../assets/icons/refresh.svg" class="icon-svg" alt="Resetar">
+                    <span class="btn-text">Resetar</span>
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn btn-toggle tone-cyan" id="btn-toggle-beam-mode"
+                        data-state="1"
+                        data-text-idle="1 Ponto"
+                        data-text-active="Pontos A+B"
+                        data-icon-idle="particles-double"
+                        data-icon-active="particles-double"
+                        title="Alternar entre fonte única e par de pontos observados">
+                    <img src="../assets/icons/particles-double.svg" class="icon-svg" alt="Pontos A e B">
+                    <span class="btn-text">Pontos A+B</span>
+                </button>
+                <span class="toolbar-divider"></span>
+                <button type="button" class="toolbar-btn" id="btn-cycle-layout" title="Alternar entre Dividido, Bancada e Ocular">
+                    <img src="../assets/icons/screen-rotate.svg" class="icon-svg" alt="Layout">
+                    <span class="btn-text" id="btn-cycle-layout-text">Dividido</span>
+                </button>
+            </div>
+
+            <!-- Botão de Configurações Mobile (Canto Inferior Direito) -->
+            <button type="button" id="btn-mobile-settings" class="canvas-btn-settings" title="Configurações e Parâmetros" aria-label="Configurações e Parâmetros" aria-expanded="false">
+                <img src="../assets/icons/gear.svg" class="icon-svg" alt="Configurações">
+            </button>
+        </div>
+
+        <!-- 2. Painel Lateral de Controles (Card Flutuante no Mobile) -->
+        <aside class="controls-panel">
+
+            <!-- Topo: Barra de Abas Expansíveis -->
+            <div class="tab-nav" role="tablist">
+                <button type="button" class="tab-btn active" id="tab-btn-bench" data-tab="panel-tab-bench" title="Parâmetros da Bancada Óptica">
+                    <img src="../assets/icons/sliders.svg" class="icon-svg" alt="Bancada">
+                    <span class="tab-label">Bancada</span>
+                </button>
+                <button type="button" class="tab-btn" id="tab-btn-observe" data-tab="panel-tab-observe" title="Objeto Observado, Campo e Resolução">
+                    <img src="../assets/icons/sparkles.svg" class="icon-svg" alt="Observação">
+                    <span class="tab-label">Observação</span>
+                </button>
+                <button type="button" class="tab-btn" id="tab-btn-theory" data-tab="panel-tab-theory" title="Fundamentação Teórica e Equações">
+                    <img src="../assets/icons/book-open.svg" class="icon-svg" alt="Teoria">
+                    <span class="tab-label">Teoria</span>
+                </button>
+                <button type="button" class="btn-collapse-sidebar" id="btn-collapse-sidebar" title="Modo Foco (F)" aria-label="Recolher painel lateral">
+                    <img src="../assets/icons/collapse.svg" class="icon-svg" alt="Recolher">
+                </button>
+            </div>
+
+            <!-- Centro: Corpo Rolável de Conteúdo -->
+            <div class="panel-body">
+
+                <!-- ABA 1: BANCADA ÓPTICA -->
+                <div id="panel-tab-bench" class="tab-pane active">
+                    <div class="tab-header">
+                        <div class="tab-header-row">
+                            <h3 class="tab-title">Bancada do Telescópio</h3>
+                            <div class="sim-badge tone-emerald" id="header-focus-badge">
+                                <span class="status-dot"></span>
+                                <span id="header-focus-text">Em Foco</span>
+                            </div>
+                        </div>
+                        <p class="tab-subtitle">Arraste lentes e espelhos diretamente no diagrama ou ajuste os parâmetros abaixo.</p>
+                    </div>
+
+                    <!-- Seletor de Arquitetura -->
+                    <div class="control-group">
+                        <label>Arquitetura do Instrumento</label>
+                        <div class="segmented-control" id="telescope-mode-selector">
+                            <button type="button" class="segment-btn active" id="btn-mode-refractor" data-mode="refractor">
+                                <img src="../assets/icons/prism.svg" class="icon-svg" alt="Lentes">
+                                <span>Refrator (Lentes)</span>
+                            </button>
+                            <button type="button" class="segment-btn" id="btn-mode-reflector" data-mode="reflector">
+                                <img src="../assets/icons/moon.svg" class="icon-svg" alt="Espelhos">
+                                <span>Refletor (Espelhos)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sim-divider-label"><span>Objetiva &amp; Ocular</span></div>
+
+                    <!-- Distância Focal da Objetiva / Primário -->
+                    <div class="control-group">
+                        <div class="slider-container sim-dual-slider">
+                            <div class="slider-header">
+                                <label for="slider-fo" class="slider-label" id="label-fo"><span id="label-fo-text">Focal da Objetiva</span> ($f_o$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-fo"
+                                           min="300" max="1200" step="10" value="700">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-fo"
+                                   min="300" max="1200" step="10" value="700"
+                                   data-focus-control="slider"
+                                   data-focus-label="f₀"
+                                   data-focus-order="1"
+                                   data-focus-tab="panel-tab-bench,panel-tab-theory">
+                        </div>
+                    </div>
+
+                    <!-- Diâmetro da Abertura -->
+                    <div class="control-group">
+                        <div class="slider-container sim-dual-slider">
+                            <div class="slider-header">
+                                <label for="slider-do" class="slider-label">Abertura / Diâmetro ($D_o$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-do"
+                                           min="40" max="250" step="5" value="120">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-do"
+                                   min="40" max="250" step="5" value="120"
+                                   data-focus-control="slider"
+                                   data-focus-label="D₀"
+                                   data-focus-order="2"
+                                   data-focus-tab="panel-tab-bench,panel-tab-theory">
+                        </div>
+                    </div>
+
+                    <!-- Distância Focal da Ocular -->
+                    <div class="control-group">
+                        <div class="slider-container sim-dual-slider">
+                            <div class="slider-header">
+                                <label for="slider-fe" class="slider-label">Focal da Ocular ($f_e$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-fe"
+                                           min="10" max="150" step="2" value="50">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-fe"
+                                   min="10" max="150" step="2" value="50"
+                                   data-focus-control="slider"
+                                   data-focus-label="fₑ"
+                                   data-focus-order="3"
+                                   data-focus-tab="panel-tab-bench,panel-tab-theory">
+                        </div>
+                    </div>
+
+                    <div class="sim-divider-label"><span>Distâncias na Bancada</span></div>
+
+                    <!-- Grupo Refrator: Separação L -->
+                    <div class="control-group" id="group-refractor-L">
+                        <div class="slider-container sim-dual-slider" id="field-refractor-L">
+                            <div class="slider-header">
+                                <label for="slider-L" class="slider-label">Separação das Lentes ($L$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-L"
+                                           min="300" max="1450" step="1" value="750">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-L"
+                                   min="300" max="1450" step="1" value="750">
+                        </div>
+                        <div class="field-hint" id="hint-focus-L" data-for="field-refractor-L">Condição afocal: L = f₀ + fₑ = 750 mm.</div>
+                    </div>
+
+                    <!-- Grupo Refletor: d1, d2 e Ds -->
+                    <div class="control-group hidden" id="group-reflector-controls">
+                        <div class="slider-container sim-dual-slider" id="field-reflector-d1">
+                            <div class="slider-header">
+                                <label for="slider-d1" class="slider-label">Primário → Secundário ($d_1$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-d1"
+                                           min="200" max="1100" step="2" value="540">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-d1"
+                                   min="200" max="1100" step="2" value="540">
+                        </div>
+                        <div class="field-hint" id="hint-reflector-d1" data-for="field-reflector-d1"></div>
+
+                        <div class="slider-container sim-dual-slider" id="field-reflector-d2">
+                            <div class="slider-header">
+                                <label for="slider-d2" class="slider-label">Secundário → Ocular ($d_2$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-d2"
+                                           min="80" max="450" step="2" value="210">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-d2"
+                                   min="80" max="450" step="2" value="210">
+                        </div>
+                        <div class="field-hint" id="hint-reflector-d2" data-for="field-reflector-d2"></div>
+
+                        <div class="slider-container sim-dual-slider">
+                            <div class="slider-header">
+                                <label for="slider-ds" class="slider-label">Diâmetro do Secundário ($D_s$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-ds"
+                                           min="15" max="90" step="1" value="44">
+                                    <span class="dual-input-unit">mm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-ds"
+                                   min="15" max="90" step="1" value="44">
+                        </div>
+                    </div>
+
+                    <!-- Acordeão 1: Aberração Cromática (3 Níveis: Ideal / Acromático / Simples) -->
+                    <div class="control-group" id="group-chromatic-control">
+                        <details class="sim-accordion" id="accordion-chromatic">
+                            <summary class="sim-accordion-summary">
+                                <span class="sim-accordion-title">
+                                    <img src="../assets/icons/prism.svg" class="icon-svg" alt="">
+                                    <span>Aberração Cromática</span>
+                                </span>
+                                <img src="../assets/icons/chevron-right.svg" class="icon-svg sim-accordion-chevron" alt="">
+                            </summary>
+                            <div class="sim-accordion-body">
+                                <div class="segmented-control segmented-grid-3" id="field-chromatic-mode">
+                                    <button type="button" class="segment-btn active" id="btn-ca-ideal" data-ca="ideal" title="Objetiva ideal sem dispersão cromática (Δf = 0)">
+                                        <span>Ideal</span>
+                                    </button>
+                                    <button type="button" class="segment-btn" id="btn-ca-achromat" data-ca="achromat" title="Doublet Acromático (Crown + Flint): dispersão residual suave">
+                                        <span>Acromático</span>
+                                    </button>
+                                    <button type="button" class="segment-btn" id="btn-ca-singlet" data-ca="singlet" title="Lente Simples Crown (Vd ≈ 58): forte dispersão Δf ≈ f₀ / Vd">
+                                        <span>Simples</span>
+                                    </button>
+                                </div>
+                                <div class="field-hint" id="hint-chromatic-mode" data-for="field-chromatic-mode">Sem aberração cromática: F_B = F_G = F_R = f₀ (Δf = 0 mm).</div>
+
+                                <div class="control-grid-3x1 hidden" id="chromatic-focus-presets">
+                                    <button type="button" class="btn-secondary tone-cyan" id="btn-focus-blue" title="Mover ocular para o foco azul (486 nm)">F. Azul</button>
+                                    <button type="button" class="btn-secondary tone-emerald" id="btn-focus-green" title="Mover ocular para o foco verde (550 nm)">F. Verde</button>
+                                    <button type="button" class="btn-secondary tone-rose" id="btn-focus-red" title="Mover ocular para o foco vermelho (656 nm)">F. Verm.</button>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Acordeão 2: Telemetria Instantânea -->
+                    <div class="control-group">
+                        <details class="sim-accordion" id="accordion-bench-stats">
+                            <summary class="sim-accordion-summary">
+                                <span class="sim-accordion-title">
+                                    <img src="../assets/icons/gauge.svg" class="icon-svg" alt="">
+                                    <span>Parâmetros do Arranjo</span>
+                                </span>
+                                <img src="../assets/icons/chevron-right.svg" class="icon-svg sim-accordion-chevron" alt="">
+                            </summary>
+                            <div class="sim-accordion-body">
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Magnificação ($M = -f_o/f_e$):</span>
+                                    <span class="sim-readout-value tone-accent" id="readout-magnification" data-focus-control="badge" data-focus-order="10" data-focus-tab="global" data-focus-divider="before">−14.0×</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Caminho Óptico ($L$):</span>
+                                    <span class="sim-readout-value tone-cyan" id="readout-path-length">750 mm</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Desvio de Foco ($\Delta L$):</span>
+                                    <span class="sim-readout-value tone-emerald" id="readout-defocus">0 mm (Em Foco)</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Razão Focal ($f/\#$):</span>
+                                    <span class="sim-readout-value" id="readout-fnumber">f/5.8</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Separação A–B ($\Delta\theta$):</span>
+                                    <span class="sim-readout-value tone-cyan" id="readout-angular-sep">10.0"</span>
+                                </div>
+                                <div class="sim-readout-row hidden" id="readout-obstruction-row">
+                                    <span class="sim-readout-label">Obstrução Central ($\epsilon$):</span>
+                                    <span class="sim-readout-value" id="readout-obstruction">37%</span>
+                                </div>
+                                <div class="sim-readout-row" id="readout-chromatic-row">
+                                    <span class="sim-readout-label">Dispersão ($\Delta f_{R-B}$):</span>
+                                    <span class="sim-readout-value tone-emerald" id="readout-chromatic-spread">0.0 mm</span>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Acordeão 3: Auxiliares Visuais -->
+                    <div class="control-group">
+                        <details class="sim-accordion" id="accordion-visual-helpers">
+                            <summary class="sim-accordion-summary">
+                                <span class="sim-accordion-title">
+                                    <img src="../assets/icons/toggle-switch.svg" class="icon-svg" alt="">
+                                    <span>Auxiliares Visuais</span>
+                                </span>
+                                <img src="../assets/icons/chevron-right.svg" class="icon-svg sim-accordion-chevron" alt="">
+                            </summary>
+                            <div class="sim-accordion-body">
+                                <div class="switch-container">
+                                    <span class="switch-label">Guias Focais e Régua ($F_o, F_e$)</span>
+                                    <label class="sim-switch">
+                                        <input type="checkbox" id="switch-show-guides" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Raios Virtuais (Desfocado)</span>
+                                    <label class="sim-switch">
+                                        <input type="checkbox" id="switch-virtual-rays" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Encaixe Suave no Foco</span>
+                                    <label class="sim-switch tone-emerald">
+                                        <input type="checkbox" id="switch-focus-snap" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Preenchimento dos Feixes</span>
+                                    <label class="sim-switch tone-cyan">
+                                        <input type="checkbox" id="switch-beam-fill" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Animar Propagação da Luz</span>
+                                    <label class="sim-switch tone-emerald">
+                                        <input type="checkbox" id="switch-animate-light" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Frentes de Onda (Ondulatória)</span>
+                                    <label class="sim-switch tone-purple">
+                                        <input type="checkbox" id="switch-wavefronts">
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- ABA 2: OBSERVAÇÃO & OCULAR -->
+                <div id="panel-tab-observe" class="tab-pane">
+                    <div class="tab-header">
+                        <div class="tab-header-row">
+                            <h3 class="tab-title">Visão do Observador</h3>
+                            <div class="sim-badge tone-emerald" id="header-obs-badge">
+                                <span class="status-dot"></span>
+                                <span id="header-obs-text">Resolvido</span>
+                            </div>
+                        </div>
+                        <p class="tab-subtitle">Escolha um alvo astronômico ou cotidiano para observar como magnificação, abertura e foco alteram a visibilidade.</p>
+                    </div>
+
+                    <!-- Seletor de Objeto Observado -->
+                    <div class="control-group">
+                        <label for="select-target">Objeto Observado</label>
+                        <select class="sim-control" id="select-target"
+                                data-focus-control="select"
+                                data-focus-order="1"
+                                data-focus-tab="panel-tab-observe">
+                            <option value="binary">Estrela Binária (Par de Pontos)</option>
+                            <option value="saturn">Saturno (Anéis &amp; Divisão de Cassini)</option>
+                            <option value="moon">Lua (Mares &amp; Crateras)</option>
+                            <option value="people">Cotidiano: Pessoas com Lanternas (~400 m)</option>
+                            <option value="animals">Cotidiano: Par de Pássaros (~250 m)</option>
+                        </select>
+                        <div class="field-hint" id="hint-target-desc" data-for="select-target">Par estelar dourado e azul (tipo Albireo) separado por Δθ — ideal para testar resolução.</div>
+                    </div>
+
+                    <div class="sim-divider-label"><span>Resolução &amp; Difração</span></div>
+
+                    <!-- Separação Angular do Par de Pontos -->
+                    <div class="control-group" id="group-angular-sep">
+                        <div class="slider-container sim-dual-slider tone-cyan" id="field-angular-sep">
+                            <div class="slider-header">
+                                <label for="slider-sep" class="slider-label">Separação Angular ($\Delta\theta$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-sep"
+                                           min="0.3" max="30.0" step="0.01" value="10.0">
+                                    <span class="dual-input-unit">"</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-sep"
+                                   min="0.3" max="30.0" step="0.01" value="10.0"
+                                   data-focus-control="slider"
+                                   data-focus-label="Δθ"
+                                   data-focus-order="2"
+                                   data-focus-tab="panel-tab-observe">
+                        </div>
+                        <div class="field-hint" id="hint-angular-sep" data-for="field-angular-sep">Separação Δθ = 10.0" bem acima do limite θ_R.</div>
+
+                        <button type="button" class="btn-outline tone-accent w-full" id="btn-set-rayleigh" title="Ajusta Δθ exatamente para o limite de Rayleigh θ_R atual">
+                            <img src="../assets/icons/focus.svg" class="icon-svg" alt="Rayleigh">
+                            <span id="btn-set-rayleigh-text">Ajustar Δθ = θ_R (1.65")</span>
+                        </button>
+                    </div>
+
+                    <!-- Gráfico 1D do Perfil de Intensidade I(θ) — Critério de Rayleigh -->
+                    <div class="control-group" id="group-rayleigh-plot">
+                        <div class="sim-plot-card" id="rayleigh-profile-card">
+                            <div class="plot-header">
+                                <div class="plot-title-group">
+                                    <span class="plot-dot"></span>
+                                    <span class="plot-title">Perfil de Intensidade $I(\theta)$</span>
+                                </div>
+                                <div class="plot-stats">
+                                    <span class="plot-stat-label" id="rayleigh-dip-label">Vale:</span>
+                                    <span class="plot-stat-val tone-emerald" id="rayleigh-dip-val">100.0%</span>
+                                </div>
+                            </div>
+                            <div class="plot-canvas-wrapper plot-canvas-tall">
+                                <canvas class="sim-plot-canvas" id="rayleighPlotCanvas" aria-label="Perfil de intensidade 1D da difração de Airy e critério de Rayleigh"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Comprimento de Onda λ (400–700 nm) -->
+                    <div class="control-group">
+                        <div class="slider-container sim-dual-slider tone-purple" id="field-lambda">
+                            <div class="slider-header">
+                                <label for="slider-lambda" class="slider-label">Comprimento de Onda ($\lambda$)</label>
+                                <div class="dual-input-wrapper">
+                                    <input type="number" class="dual-input-number" id="num-lambda"
+                                           min="400" max="700" step="10" value="550">
+                                    <span class="dual-input-unit">nm</span>
+                                </div>
+                            </div>
+                            <input type="range" class="sim-slider" id="slider-lambda"
+                                   min="400" max="700" step="10" value="550"
+                                   data-focus-control="slider"
+                                   data-focus-label="λ"
+                                   data-focus-order="3"
+                                   data-focus-tab="panel-tab-observe">
+                        </div>
+                        <div class="field-hint" id="hint-lambda" data-for="field-lambda">Verde-amarelo (550 nm) — menor λ reduz θ_R e aumenta a resolução.</div>
+                    </div>
+
+                    <!-- Acordeão 1: Desempenho na Ocular -->
+                    <div class="control-group">
+                        <details class="sim-accordion" id="accordion-obs-stats">
+                            <summary class="sim-accordion-summary">
+                                <span class="sim-accordion-title">
+                                    <img src="../assets/icons/sparkles.svg" class="icon-svg" alt="">
+                                    <span>Desempenho na Ocular</span>
+                                </span>
+                                <img src="../assets/icons/chevron-right.svg" class="icon-svg sim-accordion-chevron" alt="">
+                            </summary>
+                            <div class="sim-accordion-body">
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Campo de Visão Real ($\text{FOV}$):</span>
+                                    <span class="sim-readout-value tone-cyan" id="readout-fov">3.71°</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Limite de Rayleigh ($\theta_R$):</span>
+                                    <span class="sim-readout-value tone-accent" id="readout-rayleigh">1.65"</span>
+                                </div>
+                                <div class="sim-readout-row" id="readout-dip-row">
+                                    <span class="sim-readout-label">Vale Central (Rayleigh):</span>
+                                    <span class="sim-readout-value tone-emerald" id="readout-central-dip">100.0%</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Coleta de Luz ($\text{LGP}$):</span>
+                                    <span class="sim-readout-value" id="readout-lgp">204× olho nu</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Pupila de Saída ($d_{\text{saída}}$):</span>
+                                    <span class="sim-readout-value" id="readout-exit-pupil">8.6 mm</span>
+                                </div>
+                                <div class="sim-readout-row">
+                                    <span class="sim-readout-label">Diagnóstico:</span>
+                                    <span class="sim-readout-value tone-emerald" id="readout-obs-status">Par resolvido</span>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Acordeão 2: Opções da Ocular -->
+                    <div class="control-group">
+                        <details class="sim-accordion" id="accordion-obs-options">
+                            <summary class="sim-accordion-summary">
+                                <span class="sim-accordion-title">
+                                    <img src="../assets/icons/toggle-switch.svg" class="icon-svg" alt="">
+                                    <span>Opções da Ocular</span>
+                                </span>
+                                <img src="../assets/icons/chevron-right.svg" class="icon-svg sim-accordion-chevron" alt="">
+                            </summary>
+                            <div class="sim-accordion-body">
+                                <div class="switch-container">
+                                    <span class="switch-label">Quadro "Olho Nu / FOV"</span>
+                                    <label class="sim-switch tone-cyan">
+                                        <input type="checkbox" id="switch-show-reference" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Retículo de Mira</span>
+                                    <label class="sim-switch">
+                                        <input type="checkbox" id="switch-show-reticle">
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                                <div class="switch-container">
+                                    <span class="switch-label">Inverter Imagem (Óptica Real)</span>
+                                    <label class="sim-switch tone-accent">
+                                        <input type="checkbox" id="switch-invert-view" checked>
+                                        <span class="slider-round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- ABA 3: TEORIA -->
+                <div id="panel-tab-theory" class="tab-pane">
+                    <div class="tab-header">
+                        <h3 class="tab-title">Óptica de Telescópios</h3>
+                        <p class="tab-subtitle">Fundamentos paraxiais de refratores, refletores Newtonianos e escala angular.</p>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="theory-card">
+                            <h4><img src="../assets/icons/prism.svg" class="icon-svg icon-accent" alt="Refrator"> Telescópio Refrator Kepleriano</h4>
+                            <p>
+                                Feixes paralelos vindos do infinito formam uma imagem real no plano focal da objetiva ($F_o$). Quando a ocular posiciona seu foco anterior sobre $F_o$, o sistema torna-se <strong>afocal</strong>:
+                            </p>
+                            $$L = f_o + f_e, \qquad M = -\frac{f_o}{f_e}$$
+                            <p>
+                                O sinal negativo indica <strong>imagem invertida</strong>. O erro de foco é $\Delta L = L - (f_o + f_e)$, fazendo os raios emergirem convergentes ou divergentes.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="theory-card">
+                            <h4><img src="../assets/icons/moon.svg" class="icon-svg icon-accent" alt="Refletor"> Refletor Newtoniano (Espelhos)</h4>
+                            <p>
+                                Um espelho primário parabólico ($f_o$) elimina a aberração cromática e um espelho plano a $45^\circ$ desvia o cone convergente para o focalizador lateral:
+                            </p>
+                            $$L = d_1 + d_2, \qquad \epsilon = \frac{D_s}{D_o}$$
+                            <p>
+                                A largura do feixe interceptada no secundário é $D_{\text{feixe}}(d_1) = D_o\left|1 - \frac{d_1}{f_o}\right|$. Se $D_{\text{feixe}} > D_s$, ocorre <strong>vinhetagem</strong> (perda de luz nas bordas).
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="theory-card">
+                            <h4><img src="../assets/icons/sparkles.svg" class="icon-svg icon-accent" alt="Resolução"> Escala Angular, Campo &amp; Coleta de Luz</h4>
+                            <p>
+                                A capacidade de distinguir detalhes próximos depende do diâmetro efetivo da abertura ($D_{\text{ef}} = \min(D_o, |M|\,d_{\text{pupila}})$) pelo critério de Rayleigh, enquanto o campo real diminui com a magnificação:
+                            </p>
+                            $$\theta_R = 1{,}22\frac{\lambda}{D_{\text{ef}}}, \qquad \text{FOV}_{\text{real}} = \frac{\text{AFOV}}{|M|}$$
+                            <p>
+                                O ganho de coleta luminosa frente ao olho nu ($d_{\text{pupila}} \approx 6\,\text{mm}$) escala com a área útil: $\text{LGP} = (D_{\text{ef}}/d_{\text{pupila}})^2 (1 - \epsilon^2)$. Acima de $|M| \approx 2\,D_{\text{mm}}$ ocorre <strong>magnificação vazia</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="theory-card">
+                            <h4><img src="../assets/icons/wave-sine.svg" class="icon-svg icon-accent" alt="Difração"> Difração de Airy, Critério de Rayleigh &amp; Obstrução Anular</h4>
+                            <p>
+                                Mesmo em um telescópio perfeito, a abertura circular difrata a imagem de uma estrela em um <strong>disco de Airy</strong> cercado por anéis concêntricos:
+                            </p>
+                            $$I(u) = \left[\frac{2 J_1(u)}{u}\right]^2, \qquad u = \frac{\pi D_{\text{ef}}}{\lambda}\,\theta$$
+                            <p>
+                                O primeiro mínimo ocorre em $u = j_{1,1} \approx 3{,}8317$, definindo o <strong>critério de Rayleigh</strong> ($\theta_R = 1{,}2197\,\lambda/D_{\text{ef}}$). Quando duas estrelas se separam por $\Delta\theta = \theta_R$, o perfil somado $I_A + I_B$ exibe um <strong>vale central de $26{,}5\%$</strong> ($I_{\text{vale}} \approx 0{,}735\,I_{\text{pico}}$).
+                            </p>
+                            <p>
+                                Em refletores Newtonianos, a obstrução central $\epsilon = D_s/D_o$ modifica a PSF para a abertura anular:
+                            </p>
+                            $$I(u;\epsilon) = \frac{1}{(1-\epsilon^2)^2}\left[\frac{2J_1(u)}{u} - \epsilon^2\frac{2J_1(\epsilon u)}{\epsilon u}\right]^2$$
+                            <p>
+                                A obstrução transfere energia do disco central para o <strong>1º anel brilhante</strong> (reduzindo contraste planetário) e, fora de foco, cria a sombra central em formato de <strong>anel oco ("donut")</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="theory-card">
+                            <h4><img src="../assets/icons/prism.svg" class="icon-svg icon-accent" alt="Dispersão"> Aberração Cromática: Lentes vs. Espelhos</h4>
+                            <p>
+                                Em lentes refratoras, o índice de refração do vidro varia com o comprimento de onda ($n_B > n_G > n_R$). Uma objetiva simples de vidro Crown (número de Abbe $V_d \approx 58$) foca o azul antes do verde e do vermelho ($F_B < F_G < F_R$):
+                            </p>
+                            $$\Delta f_{R-B} = f_R - f_B \approx \frac{f_o}{V_d}, \qquad V_d = \frac{n_d - 1}{n_F - n_C}$$
+                            <p>
+                                No foco verde ($F_G$), vermelho e azul ficam simultaneamente desfocados, gerando um <strong>halo magenta/roxo</strong>. Deslocando a ocular para dentro do foco ($F_B$) surge borda <strong>vermelha/laranja</strong>; para fora ($F_R$), borda <strong>azul/ciano</strong>.
+                            </p>
+                            <p>
+                                Um <strong>doublet acromático</strong> (Crown + Flint) reduz fortemente a dispersão primária, restando apenas um espectro secundário suave. Já <strong>espelhos refletores</strong> obedecem à lei da reflexão ($\theta_i = \theta_r$), independente de $\lambda$, apresentando <strong>aberração cromática primária nula</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <div class="biblio-ref">
+                            <strong>Referências:</strong> ZILIO, S. C. <em>Óptica Moderna: Fundamentos e Aplicações</em> (IFSC/USP); NUSSENZVEIG, H. M. <em>Curso de Física Básica, Vol. 4</em>; SEARS &amp; ZEMANSKY, <em>Física IV: Óptica e Física Moderna</em>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Base: Rodapé Fixo de Telemetria -->
+            <div class="panel-footer">
+                <div class="sim-badge tone-emerald" id="footer-status-badge">
+                    <span class="status-dot"></span>
+                    <span id="footer-status-text">Em Foco</span>
+                </div>
+                <span class="footer-meta" id="footer-optics-meta">M = −14.0× · f/5.8</span>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal de Instruções Iniciais / Guia Rápido -->
+    <div id="modal-onboarding" class="sim-modal-overlay modal-onboarding hidden" aria-hidden="true" role="dialog">
+        <div class="sim-modal-container">
+            <div class="sim-modal-header">
+                <div class="sim-modal-title">
+                    <img src="../assets/icons/lightbulb.svg" class="icon-svg icon-accent" alt="Instruções">
+                    <span>Telescópios &amp; Instrumentos Ópticos — Guia Rápido</span>
+                </div>
+                <button type="button" class="sim-modal-close" data-modal-close title="Fechar (Esc)" aria-label="Fechar">✕</button>
+            </div>
+            <div class="sim-modal-body">
+                <p class="onboarding-intro">
+                    Explore na prática como lentes e espelhos coletam e ampliam feixes de luz em telescópios astronômicos.
+                </p>
+                <div class="onboarding-grid">
+                    <div class="onboarding-card">
+                        <div class="onboarding-card-title">
+                            <span>1. Arraste Lentes e Espelhos</span>
+                        </div>
+                        <p class="onboarding-card-text">
+                            Clique e arraste diretamente a objetiva, a ocular ou os espelhos primário e secundário na bancada para testar a condição de foco ($L = f_o + f_e$).
+                        </p>
+                    </div>
+                    <div class="onboarding-card">
+                        <div class="onboarding-card-title">
+                            <span>2. Observe pela Ocular</span>
+                        </div>
+                        <p class="onboarding-card-text">
+                            Alterne entre Estrela Binária, Saturno, Lua e alvos cotidianos na aba Observação e compare a ocular invertida com o quadro "Olho nu / FOV".
+                        </p>
+                    </div>
+                    <div class="onboarding-card">
+                        <div class="onboarding-card-title">
+                            <span>3. Compare Refrator vs. Refletor</span>
+                        </div>
+                        <p class="onboarding-card-text">
+                            Alterne entre lentes e espelhos na barra lateral para ver o caminho dobrado a $45^\circ$, a sombra da obstrução central e a vinhetagem.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Painel Dinâmico de QR Code para Sala de Aula -->
+                <div id="onboarding-qr-panel" class="onboarding-qr-panel hidden">
+                    <div class="onboarding-qr-card">
+                        <div class="onboarding-qr-preview">
+                            <canvas id="onboarding-qr-canvas" class="onboarding-qr-canvas" aria-label="QR Code para acesso de alunos"></canvas>
+                            <span class="onboarding-qr-scan-badge">
+                                <img src="../assets/icons/smartphone.svg" class="icon-svg" alt="">
+                                Aponte a câmera
+                            </span>
+                        </div>
+                        <div class="onboarding-qr-info">
+                            <div class="onboarding-qr-title">
+                                <img src="../assets/icons/lightbulb.svg" class="icon-svg icon-accent" alt="">
+                                <span>Acesso Direto para a Turma</span>
+                            </div>
+                            <p class="onboarding-qr-desc">
+                                Projete esta tela na lousa. Os estudantes podem escanear o código da carteira para abrir esta simulação instantaneamente no celular.
+                            </p>
+                            <div class="onboarding-qr-url-row">
+                                <input type="text" id="onboarding-qr-url" class="onboarding-qr-url-input" readonly aria-label="URL da simulação">
+                                <button type="button" class="btn-secondary" id="btn-copy-qr-url" title="Copiar link direto">
+                                    <img src="../assets/icons/sparkles.svg" class="icon-svg" alt="">
+                                    <span id="btn-copy-qr-label">Copiar Link</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sim-modal-footer">
+                <button type="button" class="btn-secondary" id="btn-toggle-onboarding-qr" title="Exibir QR Code para compartilhar com a turma">
+                    <img src="../assets/icons/smartphone.svg" class="icon-svg" alt="">
+                    <span id="btn-toggle-onboarding-qr-text">Conectar Alunos (QR Code)</span>
+                </button>
+                <button type="button" class="btn-primary tone-accent" data-modal-close>Começar Exploração</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="scripts/telescopios.js"></script>
+</body>
+</html>
